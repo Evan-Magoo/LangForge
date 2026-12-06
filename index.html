@@ -377,14 +377,18 @@
               <span class="w-3 h-3 rounded-full bg-rose-500/80"></span>
               <span class="w-3 h-3 rounded-full bg-amber-500/80"></span>
               <span class="w-3 h-3 rounded-full bg-emerald-500/80"></span>
-              <span class="ml-2 text-xs font-mono text-slate-300">calculator.<span id="editor-file-ext">aether</span></span>
+              <span id="editor-source-filename" class="ml-2 text-xs font-mono text-slate-300">calculator.<span id="editor-file-ext">aether</span></span>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-cyan-300 font-medium transition-all">
+                <span>Load File</span>
+                <input id="input-source-file" type="file" accept=".lang,.txt,.evl,.aether,text/*" onchange="handleSourceFileUpload(event)" class="hidden" />
+              </label>
               <button
                 onclick="resetSampleProgram()"
                 class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-medium transition-all"
               >
-                Reset Calculator
+                Use Sample
               </button>
               <button
                 onclick="runLiveInterpreter()"
@@ -396,8 +400,8 @@
           </div>
 
           <div class="p-4 flex-1 flex flex-col space-y-2">
-            <p class="text-xs text-slate-400">
-              Arithmetic Calculator in <strong class="text-cyan-300 lang-name-inline">AetherLang</strong>: Declares two integer variables, computes addition, subtraction, multiplication, and division, and prints all 4 results.
+            <p id="source-mode-banner" class="text-xs text-slate-400">
+              No external file loaded — running built-in <strong class="text-cyan-300">Sample Arithmetic Calculator</strong> program in <strong class="text-cyan-300 lang-name-inline">AetherLang</strong>.
             </p>
             <textarea
               id="live-source-editor"
@@ -1075,7 +1079,8 @@
     // =========================================================================
     function generatePythonInterpreterCode() {
       const langName = appState.langName || 'AetherLang';
-      const { declKw, printKw, comment } = getSyntaxProfile();
+      const langSlug = langName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'program';
+      const { declKw, printKw } = getSyntaxProfile();
       const sampleProgram = generateArithmeticCalculatorProgram();
       const intDiv = appState.stages.semantics.selectedSuggestionId !== 'float-div';
 
@@ -1091,9 +1096,16 @@ Implements:
   6. Operators (+, -, *, / with standard precedence)
   10. Libraries (Built-in console output: '${printKw}')
   11. Error Handling (Lexical, Syntax, Name, and Division-by-Zero errors)
+
+Usage:
+  python ${langSlug}_interpreter.py [path/to/program.${langSlug}]
+  If no file argument is passed or the default file does not exist,
+  falls back to SAMPLE_PROGRAM (Arithmetic Calculator).
 """
 
 import re
+import sys
+from pathlib import Path
 from dataclasses import dataclass
 from typing import List, Dict, Union
 
@@ -1243,9 +1255,27 @@ SAMPLE_PROGRAM = """
 ${sampleProgram}
 """
 
+
+def load_source_program() -> tuple[str, str]:
+    """Load source code from CLI arg or default file, falling back to SAMPLE_PROGRAM."""
+    default_file = Path(f"program.${langSlug}")
+    if len(sys.argv) > 1:
+        cli_path = Path(sys.argv[1])
+        if cli_path.exists() and cli_path.is_file():
+            return cli_path.read_text(encoding="utf-8"), f"file '{cli_path}'"
+        print(f"[Notice] File '{cli_path}' not found; falling back to built-in SAMPLE_PROGRAM.")
+        return SAMPLE_PROGRAM, "built-in SAMPLE_PROGRAM (Arithmetic Calculator)"
+
+    if default_file.exists() and default_file.is_file():
+        return default_file.read_text(encoding="utf-8"), f"default file '{default_file}'"
+
+    return SAMPLE_PROGRAM, "built-in SAMPLE_PROGRAM (Arithmetic Calculator)"
+
+
 if __name__ == "__main__":
-    print("=== Running ${langName} Arithmetic Calculator ===")
-    tokens = tokenize(SAMPLE_PROGRAM)
+    source_code, source_origin = load_source_program()
+    print(f"=== Running ${langName} Interpreter ({source_origin}) ===")
+    tokens = tokenize(source_code)
     interp = Interpreter(tokens)
     interp.run()
 `;
@@ -1253,6 +1283,7 @@ if __name__ == "__main__":
 
     function generateDrRacketInterpreterCode() {
       const langName = appState.langName || 'AetherLang';
+      const langSlug = langName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'program';
       const { declKw, printKw } = getSyntaxProfile();
       const sampleProgram = generateArithmeticCalculatorProgram();
       const intDiv = appState.stages.semantics.selectedSuggestionId !== 'float-div';
@@ -1260,8 +1291,8 @@ if __name__ == "__main__":
       return `#lang racket
 ;; ============================================================================
 ;; ${langName} Prototype Interpreter in DrRacket (Generated by LangForge)
-;; Implements Lexical Analysis, Recursive-Descent Parsing, Lexical Environment,
-;; Arithmetic Operators (+, -, *, /), Console Output, and Runtime Error Checks.
+;; Supports reading from a CLI file path or default file (program.${langSlug}),
+;; falling back to sample-program when no file is provided or found.
 ;; ============================================================================
 
 (require racket/string)
@@ -1338,32 +1369,32 @@ if __name__ == "__main__":
           (loop (if (eq? op 'PLUS) (+ acc right) (- acc right)) next-ts))
         (values acc ts))))
 
-(define (run-program src)
-  (define env (make-hash))
-  (let loop ([ts (tokenize src)])
-    (unless (null? ts)
-      (define t (car ts))
-      (cond
-        [(eq? (tok-type t) 'DECL)
-         (define id-tok (cadr ts))
-         (define-values (val rest) (eval-expr (cdddr ts) env))
-         (hash-set! env (tok-val id-tok) val)
-         (loop rest)]
-        [(eq? (tok-type t) 'PRINT)
-         (define-values (val rest) (eval-expr (cdr ts) env))
-         (displayln val)
-         (loop rest)]
-        [else
-         (error '${langName}-syntax-error "Unexpected statement at ~a" (tok-val t))]))))
-
-;; 3. Arithmetic Calculator Program
+;; 3. Arithmetic Calculator Sample Program & File Loader
 (define sample-program #<<EOF
 ${sampleProgram}
 EOF
 )
 
-(displayln "=== Running ${langName} Arithmetic Calculator in DrRacket ===")
-(run-program sample-program)
+(define default-program-file "program.${langSlug}")
+
+(define (load-source-program)
+  (define args (current-command-line-arguments))
+  (cond
+    [(> (vector-length args) 0)
+     (define cli-file (vector-ref args 0))
+     (if (file-exists? cli-file)
+         (values (file->string cli-file) (format "file '~a'" cli-file))
+         (begin
+           (printf "[Notice] File '~a' not found; using built-in sample-program.~n" cli-file)
+           (values sample-program "built-in sample-program")))]
+    [(file-exists? default-program-file)
+     (values (file->string default-program-file) (format "default file '~a'" default-program-file))]
+    [else
+     (values sample-program "built-in sample-program")]))
+
+(define-values (source-to-run source-origin) (load-source-program))
+(printf "=== Running ${langName} Arithmetic Calculator in DrRacket (~a) ===~n" source-origin)
+(run-program source-to-run)
 `;
     }
 
@@ -1663,9 +1694,18 @@ EOF
         ? 'Download Python Interpreter (.py)'
         : 'Download DrRacket Interpreter (.rkt)';
 
-      // Load fresh sample Arithmetic Calculator if editor is empty or matches template
+      // Load sample Arithmetic Calculator program by default when no file is loaded
+      const fileInput = document.getElementById('input-source-file');
       const editor = document.getElementById('live-source-editor');
-      editor.value = generateArithmeticCalculatorProgram();
+      const banner = document.getElementById('source-mode-banner');
+      const filenameLabel = document.getElementById('editor-source-filename');
+      const hasFile = fileInput && fileInput.files && fileInput.files.length > 0;
+
+      if (!hasFile) {
+        editor.value = generateArithmeticCalculatorProgram();
+        filenameLabel.innerHTML = `sample_calculator.<span id="editor-file-ext">${langSlug || 'lang'}</span>`;
+        banner.innerHTML = `No file entered — running built-in <strong class="text-cyan-300">Sample Arithmetic Calculator</strong> program in <strong class="text-cyan-300 lang-name-inline">${appState.langName}</strong>.`;
+      }
 
       // Run immediately so user sees live results
       runLiveInterpreter();
@@ -1698,9 +1738,36 @@ EOF
     }
 
     function resetSampleProgram() {
+      const fileInput = document.getElementById('input-source-file');
+      if (fileInput) fileInput.value = '';
+      const langSlug = (appState.langName || 'aether').toLowerCase().replace(/[^a-z0-9]/g, '') || 'lang';
+      document.getElementById('editor-source-filename').innerHTML = `sample_calculator.<span id="editor-file-ext">${langSlug}</span>`;
+      document.getElementById('source-mode-banner').innerHTML = `No file entered — running built-in <strong class="text-cyan-300">Sample Arithmetic Calculator</strong> program in <strong class="text-cyan-300 lang-name-inline">${appState.langName}</strong>.`;
       document.getElementById('live-source-editor').value = generateArithmeticCalculatorProgram();
       runLiveInterpreter();
-      showToast('Arithmetic Calculator reset to default program');
+      showToast('No file loaded: showing sample Arithmetic Calculator program');
+    }
+
+    function handleSourceFileUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) {
+        resetSampleProgram();
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const content = typeof e.target.result === 'string' ? e.target.result : '';
+        document.getElementById('live-source-editor').value = content;
+        document.getElementById('editor-source-filename').textContent = file.name;
+        document.getElementById('source-mode-banner').innerHTML = `Loaded source file <strong class="text-emerald-300">${file.name}</strong> (${file.size} bytes) for <strong class="text-cyan-300 lang-name-inline">${appState.langName}</strong>.`;
+        runLiveInterpreter();
+        showToast(`Loaded source file "${file.name}"`);
+      };
+      reader.onerror = () => {
+        showToast('Could not read selected file; keeping current editor contents.');
+      };
+      reader.readAsText(file);
     }
 
     function runLiveInterpreter() {
