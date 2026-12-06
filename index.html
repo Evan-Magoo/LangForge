@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LangForge — Interactive Programming Language Design Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    code, pre, textarea.code-editor { font-family: 'JetBrains Mono', monospace; }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.5); }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('home')">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-extrabold text-lg tracking-tight bg-gradient-to-r from-white to-slate-300 bg-clip-text text-transparent">LangForge</span>
+          <span class="hidden sm:inline-block ml-2 text-xs px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-medium">Compiler Studio</span>
+        </div>
+      </div>
+
+      <!-- View Switcher Tabs -->
+      <nav class="flex items-center gap-1 sm:gap-2 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+        <button id="nav-home" onclick="navigateTo('home')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-indigo-600 text-white shadow">
+          Home
+        </button>
+        <button id="nav-wizard" onclick="navigateTo('wizard')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-white">
+          11-Stage Designer
+        </button>
+        <button id="nav-prototype" onclick="navigateTo('prototype')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-white flex items-center gap-1.5">
+          <span>Prototype &amp; Interpreter</span>
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        </button>
+      </nav>
+
+      <!-- Active Language Pill -->
+      <div class="hidden md:flex items-center gap-2 text-xs bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl">
+        <span class="text-slate-400">Lang:</span>
+        <span id="header-lang-name" class="font-mono font-semibold text-cyan-300">AetherLang</span>
+        <span class="text-slate-600">|</span>
+        <span id="header-impl-lang" class="font-semibold text-indigo-300">Python</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification Box (Replaces alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <!-- ==================== VIEW 1: HOMEPAGE ==================== -->
+    <section id="view-home" class="space-y-10">
+      <div class="relative overflow-hidden rounded-3xl border border-slate-800 bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 p-6 sm:p-12 shadow-2xl">
+        <div class="absolute -top-24 -right-24 w-96 h-96 bg-indigo-600/15 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-24 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="relative max-w-3xl space-y-6">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-xs font-semibold">
+            <span>11-Component Language Architecture &amp; Working Prototype Generator</span>
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
+            Design Your Own Programming Language from Scratch.
+          </h1>
+
+          <p class="text-slate-300 text-base sm:text-lg leading-relaxed">
+            <strong class="text-white">LangForge</strong> guides you step-by-step through the <span class="text-cyan-300 font-medium">11 foundational components</span> of programming language engineering—from lexical tokens and grammar rules to scoping, runtime semantics, and error handling—then synthesizes a complete, runnable <span class="text-indigo-300 font-medium">Python</span> or <span class="text-purple-300 font-medium">DrRacket</span> interpreter alongside a formal language specification.
+          </p>
+
+          <!-- Language Configuration Card -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-5 space-y-2">
+              <label for="input-lang-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                1. New Programming Language Name
+              </label>
+              <input
+                id="input-lang-name"
+                type="text"
+                value="AetherLang"
+                placeholder="e.g., NovaScript, CalcLang, Pythos..."
+                oninput="updateLanguageConfig()"
+                class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-base focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              />
+              <p class="text-xs text-slate-500">Used across your generated grammar, specification document, and interpreter banner.</p>
+            </div>
+
+            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-5 space-y-2">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                2. Target Implementation Language
+              </label>
+              <div class="grid grid-cols-2 gap-3 pt-0.5">
+                <button
+                  id="btn-select-python"
+                  type="button"
+                  onclick="selectImplLanguage('Python')"
+                  class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-indigo-500 bg-indigo-500/15 text-white font-semibold text-sm transition-all"
+                >
+                  <span>🐍 Python 3</span>
+                </button>
+                <button
+                  id="btn-select-racket"
+                  type="button"
+                  onclick="selectImplLanguage('DrRacket')"
+                  class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 font-semibold text-sm transition-all"
+                >
+                  <span>λ DrRacket</span>
+                </button>
+              </div>
+              <p class="text-xs text-slate-500">Generates a working recursive-descent interpreter in your chosen host environment.</p>
+            </div>
+          </div>
+
+          <!-- Primary CTA Actions -->
+          <div class="flex flex-wrap items-center gap-4 pt-3">
+            <button
+              onclick="startDesigning()"
+              class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-indigo-600/25 transition-all flex items-center gap-2"
+            >
+              <span>Start 11-Stage Language Design</span>
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </button>
+
+            <button
+              onclick="navigateTo('prototype')"
+              class="px-5 py-3.5 rounded-xl bg-slate-800/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold text-sm sm:text-base transition-all flex items-center gap-2"
+            >
+              <span>Test Live Arithmetic Interpreter</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Overview Grid of the 11 Components -->
+      <div class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h2 class="text-xl font-bold text-white">The 11 Essential Programming Language Components</h2>
+            <p class="text-sm text-slate-400">Click any stage below to jump directly into designing that architectural layer.</p>
+          </div>
+          <span class="text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full self-start sm:self-auto">
+            7 Core Stages Implemented in Prototype • 4 Extended in Design Spec
+          </span>
+        </div>
+
+        <div id="home-components-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: 11-STAGE WIZARD ==================== -->
+    <section id="view-wizard" class="hidden space-y-6">
+      <!-- Progress Bar Header -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span id="wizard-stage-badge" class="text-xs font-mono uppercase tracking-wider text-indigo-400 font-semibold">Stage 1 of 11</span>
+            <h2 id="wizard-stage-title" class="text-2xl sm:text-3xl font-extrabold text-white mt-0.5">1. Lexical Structure</h2>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="text-right">
+              <div class="text-xs text-slate-400">Design Completion</div>
+              <div id="wizard-progress-text" class="text-sm font-bold text-cyan-300 font-mono">1 / 11 Stages (9%)</div>
+            </div>
+            <button onclick="navigateTo('prototype')" class="px-4 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs sm:text-sm font-semibold transition-all">
+              Generate Prototype →
+            </button>
+          </div>
+        </div>
+
+        <!-- Visual Progress Track -->
+        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+          <div id="wizard-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-cyan-400 transition-all duration-300 rounded-full" style="width: 9%;"></div>
+        </div>
+
+        <!-- Clickable Stage Pills -->
+        <div id="wizard-stepper" class="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Main Stage Content Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Column: Explanation, Suggestions & Guiding Questions (7 cols) -->
+        <div class="lg:col-span-7 space-y-6">
+          <!-- Brief Explanation Card -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-indigo-400">What This Component Means</h3>
+              <span id="stage-status-pill" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                ✓ Implemented in Prototype
+              </span>
+            </div>
+            <p id="stage-explanation" class="text-slate-300 text-sm sm:text-base leading-relaxed"></p>
+          </div>
+
+          <!-- Design Suggestions (At least 2 selectable presets) -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 space-y-4">
+            <div>
+              <h3 class="text-sm font-bold uppercase tracking-wider text-cyan-400">Design Suggestions (Select an Architecture Preset)</h3>
+              <p class="text-xs text-slate-400 mt-1">Choose a recommended design pattern below. Selecting an option updates your language specification and live interpreter syntax.</p>
+            </div>
+            <div id="stage-suggestions" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Guiding Questions for Design Decisions -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 space-y-4">
+            <div>
+              <h3 class="text-sm font-bold uppercase tracking-wider text-amber-400">Guiding Questions for Your Design</h3>
+              <p class="text-xs text-slate-400 mt-1">Reflect on or answer these questions to document your rationale for <span class="font-mono text-slate-200 lang-name-inline">AetherLang</span>.</p>
+            </div>
+            <div id="stage-questions" class="space-y-4">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Live Component Specification Preview & Status (5 cols) -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 sticky top-24">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 class="font-bold text-white text-base">Component Specification Sheet</h3>
+              <span class="text-xs font-mono text-slate-400 lang-name-inline">AetherLang</span>
+            </div>
+
+            <!-- 1. What the component means -->
+            <div class="space-y-1">
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">1. Component Definition</div>
+              <p id="spec-meaning" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+            </div>
+
+            <!-- 2. How it is designed in your language -->
+            <div class="space-y-1.5">
+              <div class="text-xs font-semibold uppercase tracking-wider text-indigo-300">2. How It Is Designed in <span class="lang-name-inline">AetherLang</span></div>
+              <textarea
+                id="spec-design-notes"
+                rows="4"
+                oninput="updateCustomDesignNotes(this.value)"
+                class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-xs sm:text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              ></textarea>
+            </div>
+
+            <!-- 3. Example in Your Language -->
+            <div class="space-y-1.5">
+              <div class="text-xs font-semibold uppercase tracking-wider text-cyan-300">3. Syntax &amp; Semantic Example</div>
+              <pre id="spec-example" class="rounded-xl bg-slate-950 border border-slate-800 p-3.5 text-xs text-emerald-300 overflow-x-auto leading-relaxed"></pre>
+            </div>
+
+            <!-- 4. Implementation Status Toggle -->
+            <div class="space-y-2 pt-1">
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">4. Prototype Implementation Status</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  id="btn-status-impl"
+                  type="button"
+                  onclick="setStageImplemented(true)"
+                  class="px-3 py-2 rounded-xl text-xs font-semibold border transition-all text-center"
+                >
+                  ✓ Implemented in Prototype
+                </button>
+                <button
+                  id="btn-status-design"
+                  type="button"
+                  onclick="setStageImplemented(false)"
+                  class="px-3 py-2 rounded-xl text-xs font-semibold border transition-all text-center"
+                >
+                  📐 Remains Part of Design
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Stage Navigation Buttons -->
+      <div class="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+        <button
+          id="btn-prev-stage"
+          onclick="prevStage()"
+          class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-slate-200 font-semibold text-sm transition-all flex items-center gap-2"
+        >
+          <span>← Previous Stage</span>
+        </button>
+
+        <span id="bottom-stage-indicator" class="text-xs font-mono text-slate-400 hidden sm:inline">Stage 1 of 11</span>
+
+        <button
+          id="btn-next-stage"
+          onclick="nextStage()"
+          class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition-all flex items-center gap-2 shadow-lg shadow-indigo-600/20"
+        >
+          <span>Next Stage →</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: PROTOTYPE GENERATOR & LIVE INTERPRETER ==================== -->
+    <section id="view-prototype" class="hidden space-y-8">
+      <!-- Top Banner -->
+      <div class="bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Prototype Ready</span>
+            <span class="text-xs font-mono text-slate-400">Target Runtime: <strong id="proto-target-runtime" class="text-indigo-300">Python 3</strong></span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white">
+            <span class="lang-name-inline">AetherLang</span> Prototype &amp; Live Interpreter
+          </h2>
+          <p class="text-sm text-slate-400">
+            Execute the Arithmetic Calculator in your custom language below, inspect the generated Python / DrRacket interpreter code, or download your complete language bundle.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button
+            onclick="downloadInterpreterCode()"
+            class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-indigo-600/20 transition-all flex items-center gap-2"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span id="btn-download-code-label">Download Python Interpreter (.py)</span>
+          </button>
+
+          <button
+            onclick="downloadDesignSpec()"
+            class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs sm:text-sm transition-all flex items-center gap-2"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span>Download 11-Component Spec (.md)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive Live Interpreter Sandbox (Arithmetic Calculator) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Source Code Editor (6 cols) -->
+        <div class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
+          <div class="px-5 py-3.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-rose-500/80"></span>
+              <span class="w-3 h-3 rounded-full bg-amber-500/80"></span>
+              <span class="w-3 h-3 rounded-full bg-emerald-500/80"></span>
+              <span class="ml-2 text-xs font-mono text-slate-300">calculator.<span id="editor-file-ext">aether</span></span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                onclick="resetSampleProgram()"
+                class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-medium transition-all"
+              >
+                Reset Calculator
+              </button>
+              <button
+                onclick="runLiveInterpreter()"
+                class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition-all flex items-center gap-1.5"
+              >
+                <span>▶ Run Program</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 flex-1 flex flex-col space-y-2">
+            <p class="text-xs text-slate-400">
+              Arithmetic Calculator in <strong class="text-cyan-300 lang-name-inline">AetherLang</strong>: Declares two integer variables, computes addition, subtraction, multiplication, and division, and prints all 4 results.
+            </p>
+            <textarea
+              id="live-source-editor"
+              rows="13"
+              spellcheck="false"
+              class="code-editor w-full flex-1 rounded-xl bg-slate-950 border border-slate-800 p-4 text-sm text-cyan-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- Execution Output & Lexer/AST Trace (6 cols) -->
+        <div class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
+          <div class="px-5 py-3.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+            <span class="text-xs font-mono uppercase tracking-wider text-emerald-400 font-semibold">Interpreter Console Output</span>
+            <span id="exec-status-badge" class="text-xs font-mono text-slate-400">Ready</span>
+          </div>
+
+          <div class="p-4 flex-1 flex flex-col space-y-4">
+            <!-- Standard Output Console -->
+            <div class="space-y-1.5">
+              <div class="text-xs font-semibold text-slate-400">Program Output (stdout):</div>
+              <pre id="interpreter-stdout" class="rounded-xl bg-slate-950 border border-slate-800 p-4 text-sm text-emerald-300 min-h-[135px] overflow-x-auto leading-relaxed"></pre>
+            </div>
+
+            <!-- Symbol Table & Lexer Token Stream -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="space-y-1.5">
+                <div class="text-xs font-semibold text-slate-400">Symbol Table (Variables &amp; Scope):</div>
+                <pre id="interpreter-symbols" class="rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs text-indigo-300 h-32 overflow-auto"></pre>
+              </div>
+              <div class="space-y-1.5">
+                <div class="text-xs font-semibold text-slate-400">Lexer Token Stream:</div>
+                <pre id="interpreter-tokens" class="rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs text-amber-200/90 h-32 overflow-auto"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Generated Python / DrRacket Interpreter Source Code Viewer -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <h3 class="font-bold text-white text-sm sm:text-base">Generated Working Interpreter Source Code</h3>
+            <div class="flex items-center bg-slate-900 p-1 rounded-lg border border-slate-800">
+              <button id="code-tab-python" onclick="switchCodeViewerLang('Python')" class="px-3 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white">Python (.py)</button>
+              <button id="code-tab-racket" onclick="switchCodeViewerLang('DrRacket')" class="px-3 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white">DrRacket (.rkt)</button>
+            </div>
+          </div>
+          <button
+            onclick="copyGeneratedCode()"
+            class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition-all"
+          >
+            Copy Interpreter Code
+          </button>
+        </div>
+        <div class="p-4">
+          <pre id="generated-interpreter-code" class="rounded-xl bg-slate-950 border border-slate-800 p-4 text-xs text-slate-200 max-h-[460px] overflow-auto leading-relaxed"></pre>
+        </div>
+      </div>
+
+      <!-- Complete 11-Component Language Design Report -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-4">
+          <div>
+            <h3 class="text-xl font-bold text-white">Complete 11-Component Language Design Specification</h3>
+            <p class="text-xs sm:text-sm text-slate-400">Detailed breakdown of every component for <span class="font-mono text-cyan-300 lang-name-inline">AetherLang</span>, including implementation status.</p>
+          </div>
+          <button onclick="navigateTo('wizard')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 self-start sm:self-auto">
+            ← Edit Stages in Wizard
+          </button>
+        </div>
+        <div id="full-spec-report" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-900 py-6 text-center text-xs text-slate-500">
+    LangForge • Interactive 11-Component Programming Language Design Studio &amp; Interpreter Generator
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. DATA MODEL: THE 11 ESSENTIAL PROGRAMMING LANGUAGE COMPONENTS
+    // =========================================================================
+    const LANGUAGE_STAGES = [
+      {
+        id: 'lexical',
+        number: 1,
+        title: 'Lexical Structure',
+        shortTitle: 'Lexical',
+        implementedDefault: true,
+        meaning: 'Defines the lowest-level building blocks (tokens) of the language: keywords, identifiers, integer literals, arithmetic operators, whitespace rules, and comment syntax.',
+        suggestions: [
+          {
+            id: 'c-style',
+            label: 'C-Style Tokens & // Comments',
+            summary: 'Uses // for single-line comments, alphanumeric identifiers, and explicit semicolons (;) or newlines to end statements.',
+            designText: 'Uses // for single-line comments, ASCII identifiers ([a-zA-Z_][a-zA-Z0-9_]*), base-10 integer literals, and semicolon (;) statement terminators.',
+            keywordStyle: 'let',
+            printKeyword: 'print',
+            terminator: ';',
+            commentPrefix: '//'
+          },
+          {
+            id: 'python-style',
+            label: 'Clean Keyword Tokens & # Comments',
+            summary: 'Uses # for single-line comments, clean newline-separated statements, and readable keywords without mandatory semicolons.',
+            designText: 'Uses # for comments, newline-delimited statements (optional semicolons), base-10 integer literals, and clean lowercase keywords.',
+            keywordStyle: 'var',
+            printKeyword: 'display',
+            terminator: '',
+            commentPrefix: '#'
+          }
+        ],
+        questions: [
+          { q: 'Which character sequence begins a single-line comment (e.g., // or #)?', placeholder: 'e.g., // for single-line comments' },
+          { q: 'Are keywords case-sensitive, and how are statements terminated?', placeholder: 'e.g., Case-sensitive lowercase keywords terminated by semicolons or newlines' }
+        ]
+      },
+      {
+        id: 'syntax',
+        number: 2,
+        title: 'Syntax',
+        shortTitle: 'Syntax',
+        implementedDefault: true,
+        meaning: 'Specifies the formal Context-Free Grammar (CFG) rules governing how tokens combine into valid declarations, expressions, and statements.',
+        suggestions: [
+          {
+            id: 'infix-stmt',
+            label: 'Infix Expressions with Declaration Keyword',
+            summary: 'Statements follow `<decl> <id> = <expr>` and `<print> <expr>` with standard operator precedence (*, / before +, -).',
+            designText: 'Context-Free Grammar (LL(1) recursive descent): Program -> Stmt*; Stmt -> VarDecl | PrintStmt | AssignStmt; Expr -> Term ((+|-) Term)*; Term -> Factor ((*|/) Factor)*.',
+          },
+          {
+            id: 'typed-stmt',
+            label: 'Explicit Type-Prefixed Syntax',
+            summary: 'Declarations explicitly start with the type name (`int x = 10;`) followed by infix arithmetic expressions and parenthesized grouping.',
+            designText: 'LL(1) grammar with explicit type prefixes on variable declarations (`int <ident> = <expr>`), parenthesized sub-expressions, and infix binary operators.',
+          }
+        ],
+        questions: [
+          { q: 'Will your grammar use infix notation (a + b) or prefix S-expressions (+ a b)?', placeholder: 'e.g., Standard mathematical infix notation with parentheses' },
+          { q: 'How will operator precedence (* and / vs + and -) be enforced in the parser?', placeholder: 'e.g., Separate Expr and Term non-terminals in recursive descent' }
+        ]
+      },
+      {
+        id: 'semantics',
+        number: 3,
+        title: 'Semantics',
+        shortTitle: 'Semantics',
+        implementedDefault: true,
+        meaning: 'Defines the runtime meaning of valid syntactic constructs: how expressions evaluate to values, how state mutates, and how integer division behaves.',
+        suggestions: [
+          {
+            id: 'eager-eval',
+            label: 'Strict (Eager) Operational Semantics',
+            summary: 'Statements execute sequentially top-to-bottom; operands evaluate left-to-right before applying arithmetic operations.',
+            designText: 'Big-step operational semantics with strict left-to-right eager evaluation, sequential state updates in an environment map, and truncating integer division.',
+          },
+          {
+            id: 'float-div',
+            label: 'Eager Evaluation with Exact Numeric Division',
+            summary: 'Sequential execution where division preserves decimal precision when operands do not divide evenly.',
+            designText: 'Strict sequential operational semantics where +, -, * operate on integers and / yields exact quotient values.',
+          }
+        ],
+        questions: [
+          { q: 'Should expressions evaluate eagerly (strict) or lazily?', placeholder: 'e.g., Eager left-to-right evaluation' },
+          { q: 'How should integer division behave (truncating integer quotient vs floating-point)?', placeholder: 'e.g., Integer quotient (or exact division) with zero-divisor protection' }
+        ]
+      },
+      {
+        id: 'datatypes',
+        number: 4,
+        title: 'Data Types',
+        shortTitle: 'Data Types',
+        implementedDefault: true,
+        meaning: 'Establishes the primitive and composite value representations supported by the language (such as signed integers, booleans, and strings) and type-checking rules.',
+        suggestions: [
+          {
+            id: 'static-int',
+            label: 'Static Integer-Focused Type System',
+            summary: 'Core 64-bit signed `int` primitive implemented in the prototype, with `bool` and `string` specified in the type system.',
+            designText: 'Supports signed integers (`int`) as the primary numeric primitive in the prototype interpreter, alongside `bool` and `string` in the language specification.',
+          },
+          {
+            id: 'dynamic-num',
+            label: 'Dynamic Runtime-Tagged Values',
+            summary: 'Variables hold dynamically tagged runtime values (`int`, `float`, `string`, `bool`) verified at operation time.',
+            designText: 'Runtime type-tagged values supporting arbitrary-precision integers, booleans, and strings with runtime operand type verification.',
+          }
+        ],
+        questions: [
+          { q: 'Which primitive types are built into the core runtime (int, float, bool, string)?', placeholder: 'e.g., Signed integers (int) in prototype; bool and string in full spec' },
+          { q: 'Are types checked statically before execution or dynamically at runtime?', placeholder: 'e.g., Runtime type validation on arithmetic operands' }
+        ]
+      },
+      {
+        id: 'variables',
+        number: 5,
+        title: 'Variables and Scope',
+        shortTitle: 'Variables & Scope',
+        implementedDefault: true,
+        meaning: 'Governs how names are bound to storage locations, mutability rules, lifetime, and lexical vs. dynamic scoping.',
+        suggestions: [
+          {
+            id: 'lexical-mut',
+            label: 'Lexical Scope with Mutable Bindings',
+            summary: 'Variables are declared in a lexical symbol table (dictionary/environment) and can be reassigned after initialization.',
+            designText: 'Lexical scoping backed by an environment symbol table. Variables must be declared before use and support mutable reassignment.',
+          },
+          {
+            id: 'immutable-default',
+            label: 'Lexical Scope with Single-Assignment Constants',
+            summary: 'Variables are lexically scoped and bound once upon declaration to prevent accidental state mutation.',
+            designText: 'Lexical scoping with immutable variable bindings enforced by the symbol table once initialized.',
+          }
+        ],
+        questions: [
+          { q: 'Must variables be explicitly declared before they are referenced in expressions?', placeholder: 'e.g., Yes, referencing an undeclared variable raises a NameError' },
+          { q: 'Are variable bindings mutable after initialization?', placeholder: 'e.g., Mutable within their lexical scope' }
+        ]
+      },
+      {
+        id: 'operators',
+        number: 6,
+        title: 'Operators',
+        shortTitle: 'Operators',
+        implementedDefault: true,
+        meaning: 'Defines built-in symbolic operators (+, -, *, /), their arity (unary/binary), associativity, and precedence hierarchy.',
+        suggestions: [
+          {
+            id: 'standard-arith',
+            label: 'Standard 4-Function Arithmetic (+, -, *, /)',
+            summary: 'Left-associative binary `+`, `-`, `*`, `/` plus unary negation `-x`, following standard PEMDAS precedence.',
+            designText: 'Implements binary `+` (addition), `-` (subtraction), `*` (multiplication), and `/` (division) with left-associativity and multiplicative precedence over additive operators.',
+          },
+          {
+            id: 'extended-arith',
+            label: 'Extended Arithmetic (+, -, *, /, %)',
+            summary: 'Includes modulo `%` alongside the four core arithmetic operators with standard left-associative precedence.',
+            designText: 'Supports `+`, `-`, `*`, `/` in the core prototype and specifies `%` (modulo) and comparison operators (`==`, `<`, `>`) at lower precedence.',
+          }
+        ],
+        questions: [
+          { q: 'Which arithmetic operators are supported and what is their associativity?', placeholder: 'e.g., +, -, *, / all left-associative' },
+          { q: 'Do unary operators (such as unary minus -x) bind tighter than multiplication?', placeholder: 'e.g., Yes, unary minus is parsed at the Factor level' }
+        ]
+      },
+      {
+        id: 'controlflow',
+        number: 7,
+        title: 'Control Flow',
+        shortTitle: 'Control Flow',
+        implementedDefault: false,
+        meaning: 'Determines how execution order branches or repeats via conditionals (`if`/`else`), loops (`while`/`for`), and block structures.',
+        suggestions: [
+          {
+            id: 'structured-blocks',
+            label: 'Structured `if / else` and `while` Blocks',
+            summary: 'Curly-brace delimited blocks `{ ... }` with boolean conditions for branching and iteration.',
+            designText: 'Sequential execution implemented in the arithmetic prototype; structured `if (cond) { ... } else { ... }` and `while (cond) { ... }` designed for full control flow.',
+          },
+          {
+            id: 'expr-if',
+            label: 'Expression-Oriented `if / then / else`',
+            summary: 'Conditionals evaluate as expressions returning a value, paired with bounded `for` loops.',
+            designText: 'Sequential statement execution in prototype; functional `if <cond> then <expr> else <expr>` expressions specified in full grammar.',
+          }
+        ],
+        questions: [
+          { q: 'How are code blocks delimited (curly braces { } vs end keyword)?', placeholder: 'e.g., Curly braces { } for conditional and loop bodies' },
+          { q: 'Which loop constructs will your language provide (while, for, or recursion)?', placeholder: 'e.g., while loops and bounded for loops' }
+        ]
+      },
+      {
+        id: 'functions',
+        number: 8,
+        title: 'Functions',
+        shortTitle: 'Functions',
+        implementedDefault: false,
+        meaning: 'Specifies how reusable parameterized procedures/functions are defined, invoked, passed arguments (call-by-value), and return values.',
+        suggestions: [
+          {
+            id: 'call-by-value',
+            label: 'Call-by-Value Named Functions (`fn`)',
+            summary: 'Functions declared with `fn name(params) { return expr; }` using isolated call frames and pass-by-value arguments.',
+            designText: 'Designed with `fn` declarations, call-by-value parameter passing, local stack frames, and explicit `return` statements (remains part of design specification).',
+          },
+          {
+            id: 'first-class-fn',
+            label: 'First-Class Functions & Closures',
+            summary: 'Functions are first-class values capable of capturing enclosing lexical environments.',
+            designText: 'Designed with lexical closures and first-class function values stored in the environment symbol table (remains part of design specification).',
+          }
+        ],
+        questions: [
+          { q: 'What keyword introduces a function declaration (e.g., fn, def, func)?', placeholder: 'e.g., fn keyword with typed or untyped parameters' },
+          { q: 'Will arguments be passed by value, and are functions first-class values?', placeholder: 'e.g., Pass-by-value semantics with isolated local call frames' }
+        ]
+      },
+      {
+        id: 'memory',
+        number: 9,
+        title: 'Memory Management',
+        shortTitle: 'Memory Management',
+        implementedDefault: false,
+        meaning: 'Defines how runtime values, variables, and call frames are allocated and reclaimed (automatic garbage collection vs. stack/ownership).',
+        suggestions: [
+          {
+            id: 'host-gc',
+            label: 'Automatic Host Garbage Collection',
+            summary: 'Delegates heap allocation and automatic memory reclamation to the host runtime (Python / Racket GC).',
+            designText: 'Automatic memory management delegated to the host runtime garbage collector (Python reference counting + cyclic GC / Racket generational GC).',
+          },
+          {
+            id: 'stack-arena',
+            label: 'Lexical Stack Frames + Reference Counting',
+            summary: 'Primitive values live on the call stack; composite structures use deterministic reference counting.',
+            designText: 'Stack-allocated primitive bindings with deterministic reference counting for heap objects (remains part of design specification).',
+          }
+        ],
+        questions: [
+          { q: 'Is memory reclaimed automatically via garbage collection or manually managed?', placeholder: 'e.g., Automatic garbage collection inherited from the host runtime' },
+          { q: 'How are local variable environments allocated when entering a scope?', placeholder: 'e.g., Allocated as scoped dictionary frames pushed onto the call stack' }
+        ]
+      },
+      {
+        id: 'libraries',
+        number: 10,
+        title: 'Libraries',
+        shortTitle: 'Libraries',
+        implementedDefault: true,
+        meaning: 'Provides built-in standard I/O, math utilities, and module import mechanisms so programs can interact with the outside world.',
+        suggestions: [
+          {
+            id: 'builtin-io',
+            label: 'Built-in Standard I/O (`print` / `display`)',
+            summary: 'Includes built-in console output in the core runtime, plus an `import` module system specified for math and string utilities.',
+            designText: 'Built-in standard output primitive implemented in the prototype for displaying calculation results; `import std.math` module system specified for future expansion.',
+          },
+          {
+            id: 'namespace-import',
+            label: 'Explicit Module Imports (`use math;`)',
+            summary: 'Core language stays minimal while standard functions are imported explicitly via namespaced modules.',
+            designText: 'Core output built-in active in prototype; namespaced `use <module>` imports planned for standard math and I/O libraries.',
+          }
+        ],
+        questions: [
+          { q: 'Which standard library functions are built-in without requiring an import?', placeholder: 'e.g., Console output (print/display) is built directly into the runtime' },
+          { q: 'What syntax will import external or standard modules?', placeholder: 'e.g., import std.math;' }
+        ]
+      },
+      {
+        id: 'errorhandling',
+        number: 11,
+        title: 'Error Handling',
+        shortTitle: 'Error Handling',
+        implementedDefault: true,
+        meaning: 'Specifies how lexical, syntax, undefined-variable, and runtime errors (such as division by zero) are detected, reported, and recovered from.',
+        suggestions: [
+          {
+            id: 'structured-exceptions',
+            label: 'Descriptive Compile & Runtime Diagnostics',
+            summary: 'Reports clear line-numbered syntax errors, undefined variable errors, and safe division-by-zero checks without crashing.',
+            designText: 'Implemented structured error reporting for unknown tokens, syntax mismatches, undeclared identifiers, and division-by-zero runtime faults.',
+          },
+          {
+            id: 'try-catch',
+            label: 'Exception Handling (`try / catch`) + Diagnostics',
+            summary: 'Combines static/runtime error diagnostics with user-level `try { ... } catch (err) { ... }` recovery blocks.',
+            designText: 'Prototype enforces division-by-zero, syntax, and undefined-variable checks; user-level `try / catch` blocks specified for full language.',
+          }
+        ],
+        questions: [
+          { q: 'What information should error messages include (line number, offending token)?', placeholder: 'e.g., Error category, line number, and offending token or identifier' },
+          { q: 'How does the interpreter handle division by zero?', placeholder: 'e.g., Halts execution cleanly and reports a RuntimeError: Division by zero' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const appState = {
+      langName: 'AetherLang',
+      implLang: 'Python', // 'Python' or 'DrRacket'
+      codeViewerLang: 'Python',
+      currentStageIdx: 0,
+      visitedStages: new Set([0]),
+      stages: {}
+    };
+
+    // Initialize stage state from defaults
+    LANGUAGE_STAGES.forEach((stage) => {
+      appState.stages[stage.id] = {
+        selectedSuggestionId: stage.suggestions[0].id,
+        customDesignText: stage.suggestions[0].designText,
+        implemented: stage.implementedDefault,
+        answers: stage.questions.map(() => '')
+      };
+    });
+
+    // =========================================================================
+    // 3. SYNTAX CONFIGURATION DERIVED FROM USER CHOICES
+    // =========================================================================
+    function getSyntaxProfile() {
+      const lexChoice = appState.stages.lexical.selectedSuggestionId;
+      const synChoice = appState.stages.syntax.selectedSuggestionId;
+
+      let declKw = 'let';
+      if (synChoice === 'typed-stmt') {
+        declKw = 'int';
+      } else if (lexChoice === 'python-style') {
+        declKw = 'var';
+      }
+
+      const printKw = lexChoice === 'python-style' ? 'display' : 'print';
+      const semi = lexChoice === 'python-style' ? '' : ';';
+      const comment = lexChoice === 'python-style' ? '#' : '//';
+
+      return { declKw, printKw, semi, comment };
+    }
+
+    function generateArithmeticCalculatorProgram() {
+      const { declKw, printKw, semi, comment } = getSyntaxProfile();
+      const name = appState.langName || 'AetherLang';
+      return [
+        `${comment} ${name} Arithmetic Calculator Program`,
+        `${comment} 1. Declare two integer variables`,
+        `${declKw} a = 24${semi}`,
+        `${declKw} b = 6${semi}`,
+        ``,
+        `${comment} 2. Perform all four arithmetic operations`,
+        `${declKw} sum_res = a + b${semi}`,
+        `${declKw} diff_res = a - b${semi}`,
+        `${declKw} prod_res = a * b${semi}`,
+        `${declKw} quot_res = a / b${semi}`,
+        ``,
+        `${comment} 3. Display all four results`,
+        `${printKw} sum_res${semi}`,
+        `${printKw} diff_res${semi}`,
+        `${printKw} prod_res${semi}`,
+        `${printKw} quot_res${semi}`
+      ].join('\n');
+    }
+
+    function getStageExampleCode(stageId) {
+      const { declKw, printKw, semi, comment } = getSyntaxProfile();
+      switch (stageId) {
+        case 'lexical':
+          return `${comment} Tokens: KEYWORD(${declKw}), IDENT(x), OP(=), INT(42)\n${declKw} x = 42${semi}`;
+        case 'syntax':
+          return `${declKw} result = (10 + 5) * 2${semi}\n${printKw} result${semi}`;
+        case 'semantics':
+          return `${declKw} a = 20${semi}\n${declKw} b = 4${semi}\n${printKw} a / b${semi}  ${comment} Evaluates eagerly to 5`;
+        case 'datatypes':
+          return `${declKw} count = 100${semi}  ${comment} Signed integer (int)\n${comment} Extended spec: bool flag = true; string msg = "ok";`;
+        case 'variables':
+          return `${declKw} total = 10${semi}\ntotal = total + 15${semi}  ${comment} Lexical lookup & reassignment`;
+        case 'operators':
+          return `${declKw} expr = 24 + 6 * 2 - 8 / 4${semi}  ${comment} Precedence: *, / then +, -`;
+        case 'controlflow':
+          return `${comment} Full Language Design Specification:\nif (a > b) {\n  ${printKw} a${semi}\n} else {\n  ${printKw} b${semi}\n}`;
+        case 'functions':
+          return `${comment} Full Language Design Specification:\nfn add(x, y) {\n  return x + y${semi}\n}`;
+        case 'memory':
+          return `${comment} Environment bindings managed automatically:\n${declKw} temp = 99${semi}  ${comment} Reclaimed on scope exit`;
+        case 'libraries':
+          return `${comment} Built-in standard output:\n${printKw} 24 + 6${semi}\n${comment} Planned module import: import std.math${semi}`;
+        case 'errorhandling':
+          return `${declKw} zero = 0${semi}\n${comment} Triggers clean runtime error:\n${comment} ${printKw} 10 / zero${semi}  -> RuntimeError: Division by zero`;
+        default:
+          return `${declKw} a = 10${semi}`;
+      }
+    }
+
+    // =========================================================================
+    // 4. IN-BROWSER INTERPRETER ENGINE (LEXER + PARSER + EVALUATOR)
+    // =========================================================================
+    function executeUserLanguage(sourceCode) {
+      const { declKw, printKw } = getSyntaxProfile();
+      const keywords = new Set(['let', 'var', 'int', 'print', 'display']);
+      const tokens = [];
+      let line = 1;
+      let i = 0;
+
+      // 1. LEXER
+      while (i < sourceCode.length) {
+        const ch = sourceCode[i];
+
+        if (ch === '\n') {
+          tokens.push({ type: 'NEWLINE', value: '\\n', line });
+          line++;
+          i++;
+          continue;
+        }
+        if (/\s/.test(ch)) {
+          i++;
+          continue;
+        }
+        // Comments (// or #)
+        if ((ch === '/' && sourceCode[i + 1] === '/') || ch === '#') {
+          while (i < sourceCode.length && sourceCode[i] !== '\n') i++;
+          continue;
+        }
+        // Numbers
+        if (/[0-9]/.test(ch)) {
+          let numStr = '';
+          while (i < sourceCode.length && /[0-9]/.test(sourceCode[i])) {
+            numStr += sourceCode[i++];
+          }
+          tokens.push({ type: 'INT', value: parseInt(numStr, 10), line });
+          continue;
+        }
+        // Identifiers & Keywords
+        if (/[a-zA-Z_]/.test(ch)) {
+          let ident = '';
+          while (i < sourceCode.length && /[a-zA-Z0-9_]/.test(sourceCode[i])) {
+            ident += sourceCode[i++];
+          }
+          if (ident === declKw || keywords.has(ident)) {
+            if (ident === 'print' || ident === 'display') {
+              tokens.push({ type: 'PRINT', value: ident, line });
+            } else {
+              tokens.push({ type: 'DECL', value: ident, line });
+            }
+          } else {
+            tokens.push({ type: 'IDENT', value: ident, line });
+          }
+          continue;
+        }
+        // Single-char operators & delimiters
+        const singleMap = {
+          '+': 'PLUS',
+          '-': 'MINUS',
+          '*': 'MUL',
+          '/': 'DIV',
+          '=': 'ASSIGN',
+          '(': 'LPAREN',
+          ')': 'RPAREN',
+          ';': 'SEMI'
+        };
+        if (singleMap[ch]) {
+          tokens.push({ type: singleMap[ch], value: ch, line });
+          i++;
+          continue;
+        }
+
+        throw new Error(`LexicalError (Line ${line}): Unexpected character '${ch}'`);
+      }
+
+      // 2. RECURSIVE DESCENT PARSER & INTERPRETER
+      let pos = 0;
+      const env = {};
+      const outputLines = [];
+      const evalMode = appState.stages.semantics.selectedSuggestionId;
+
+      function peek() {
+        return tokens[pos] || { type: 'EOF', value: 'EOF', line };
+      }
+      function consume(expectedType) {
+        const tok = peek();
+        if (expectedType && tok.type !== expectedType) {
+          throw new Error(`SyntaxError (Line ${tok.line}): Expected ${expectedType}, got ${tok.type} ('${tok.value}')`);
+        }
+        pos++;
+        return tok;
+      }
+      function skipSeparators() {
+        while (peek().type === 'NEWLINE' || peek().type === 'SEMI') {
+          pos++;
+        }
+      }
+
+      function parseExpression() {
+        let left = parseTerm();
+        while (peek().type === 'PLUS' || peek().type === 'MINUS') {
+          const op = consume().type;
+          const right = parseTerm();
+          left = op === 'PLUS' ? left + right : left - right;
+        }
+        return left;
+      }
+
+      function parseTerm() {
+        let left = parseFactor();
+        while (peek().type === 'MUL' || peek().type === 'DIV') {
+          const op = consume().type;
+          const right = parseFactor();
+          if (op === 'MUL') {
+            left = left * right;
+          } else {
+            if (right === 0) {
+              throw new Error(`RuntimeError (Line ${peek().line}): Division by zero is undefined.`);
+            }
+            left = evalMode === 'float-div' ? Number((left / right).toFixed(4)) : Math.trunc(left / right);
+          }
+        }
+        return left;
+      }
+
+      function parseFactor() {
+        const tok = peek();
+        if (tok.type === 'MINUS') {
+          consume('MINUS');
+          return -parseFactor();
+        }
+        if (tok.type === 'INT') {
+          consume('INT');
+          return tok.value;
+        }
+        if (tok.type === 'IDENT') {
+          consume('IDENT');
+          if (!(tok.value in env)) {
+            throw new Error(`NameError (Line ${tok.line}): Variable '${tok.value}' is not defined.`);
+          }
+          return env[tok.value];
+        }
+        if (tok.type === 'LPAREN') {
+          consume('LPAREN');
+          const val = parseExpression();
+          consume('RPAREN');
+          return val;
+        }
+        throw new Error(`SyntaxError (Line ${tok.line}): Unexpected token '${tok.value}' in expression.`);
+      }
+
+      skipSeparators();
+      while (peek().type !== 'EOF') {
+        const tok = peek();
+        if (tok.type === 'DECL') {
+          consume('DECL');
+          const idTok = consume('IDENT');
+          consume('ASSIGN');
+          const val = parseExpression();
+          env[idTok.value] = val;
+        } else if (tok.type === 'PRINT') {
+          consume('PRINT');
+          const val = parseExpression();
+          outputLines.push(String(val));
+        } else if (tok.type === 'IDENT') {
+          const idTok = consume('IDENT');
+          if (!(idTok.value in env)) {
+            throw new Error(`NameError (Line ${idTok.line}): Cannot assign to undeclared variable '${idTok.value}'.`);
+          }
+          consume('ASSIGN');
+          const val = parseExpression();
+          env[idTok.value] = val;
+        } else {
+          throw new Error(`SyntaxError (Line ${tok.line}): Unexpected statement starting with '${tok.value}'.`);
+        }
+
+        if (peek().type === 'SEMI' || peek().type === 'NEWLINE') {
+          skipSeparators();
+        } else if (peek().type !== 'EOF') {
+          throw new Error(`SyntaxError (Line ${peek().line}): Expected statement separator (; or newline), got '${peek().value}'.`);
+        }
+      }
+
+      return {
+        output: outputLines,
+        env,
+        tokens: tokens.filter((t) => t.type !== 'NEWLINE')
+      };
+    }
+
+    // =========================================================================
+    // 5. PYTHON & DRRACKET PROTOTYPE INTERPRETER CODE GENERATORS
+    // =========================================================================
+    function generatePythonInterpreterCode() {
+      const langName = appState.langName || 'AetherLang';
+      const { declKw, printKw, comment } = getSyntaxProfile();
+      const sampleProgram = generateArithmeticCalculatorProgram();
+      const intDiv = appState.stages.semantics.selectedSuggestionId !== 'float-div';
+
+      return `#!/usr/bin/env python3
+"""
+${langName} Prototype Interpreter (Generated by LangForge)
+Implements:
+  1. Lexical Structure (Tokenizer)
+  2. Syntax (LL(1) Recursive-Descent Parser)
+  3. Semantics (Strict Operational Evaluation)
+  4. Data Types (Signed Integers)
+  5. Variables and Scope (Lexical Environment Symbol Table)
+  6. Operators (+, -, *, / with standard precedence)
+  10. Libraries (Built-in console output: '${printKw}')
+  11. Error Handling (Lexical, Syntax, Name, and Division-by-Zero errors)
+"""
+
+import re
+from dataclasses import dataclass
+from typing import List, Dict, Union
+
+TOKEN_SPEC = [
+    ("COMMENT", r"(?://|#).*"),
+    ("INT",     r"\\d+"),
+    ("IDENT",   r"[a-zA-Z_][a-zA-Z0-9_]*"),
+    ("ASSIGN",  r"="),
+    ("PLUS",    r"\\+"),
+    ("MINUS",   r"-"),
+    ("MUL",     r"\\*"),
+    ("DIV",     r"/"),
+    ("LPAREN",  r"\\("),
+    ("RPAREN",  r"\\)"),
+    ("SEMI",    r";"),
+    ("NEWLINE", r"\\n"),
+    ("SKIP",    r"[ \\t\\r]+"),
+    ("MISMATCH",r"."),
+]
+
+TOKEN_REGEX = re.compile("|".join(f"(?P<{name}>{pattern})" for name, pattern in TOKEN_SPEC))
+
+
+@dataclass
+class Token:
+    kind: str
+    value: Union[str, int]
+    line: int
+
+
+class LangForgeError(Exception):
+    pass
+
+
+def tokenize(code: str) -> List[Token]:
+    tokens: List[Token] = []
+    line_num = 1
+    for match in TOKEN_REGEX.finditer(code):
+        kind = match.lastgroup
+        value = match.group()
+        if kind == "NEWLINE":
+            tokens.append(Token("NEWLINE", "\\\\n", line_num))
+            line_num += 1
+        elif kind in ("SKIP", "COMMENT"):
+            continue
+        elif kind == "INT":
+            tokens.append(Token("INT", int(value), line_num))
+        elif kind == "IDENT":
+            if value == "${declKw}":
+                tokens.append(Token("DECL", value, line_num))
+            elif value == "${printKw}":
+                tokens.append(Token("PRINT", value, line_num))
+            else:
+                tokens.append(Token("IDENT", value, line_num))
+        elif kind == "MISMATCH":
+            raise LangForgeError(f"LexicalError on line {line_num}: Unexpected character {value!r}")
+        else:
+            tokens.append(Token(kind, value, line_num))
+    tokens.append(Token("EOF", "EOF", line_num))
+    return tokens
+
+
+class Interpreter:
+    def __init__(self, tokens: List[Token]):
+        self.tokens = tokens
+        self.pos = 0
+        self.env: Dict[str, Union[int, float]] = {}
+
+    def peek(self) -> Token:
+        return self.tokens[self.pos]
+
+    def consume(self, expected: str = None) -> Token:
+        tok = self.peek()
+        if expected and tok.kind != expected:
+            raise LangForgeError(f"SyntaxError on line {tok.line}: Expected {expected}, got {tok.kind}")
+        self.pos += 1
+        return tok
+
+    def skip_separators(self):
+        while self.peek().kind in ("NEWLINE", "SEMI"):
+            self.pos += 1
+
+    def run(self):
+        self.skip_separators()
+        while self.peek().kind != "EOF":
+            tok = self.peek()
+            if tok.kind == "DECL":
+                self.consume("DECL")
+                ident = self.consume("IDENT").value
+                self.consume("ASSIGN")
+                self.env[ident] = self.parse_expr()
+            elif tok.kind == "PRINT":
+                self.consume("PRINT")
+                print(self.parse_expr())
+            elif tok.kind == "IDENT":
+                ident = self.consume("IDENT").value
+                if ident not in self.env:
+                    raise LangForgeError(f"NameError on line {tok.line}: Undeclared variable '{ident}'")
+                self.consume("ASSIGN")
+                self.env[ident] = self.parse_expr()
+            else:
+                raise LangForgeError(f"SyntaxError on line {tok.line}: Unexpected token {tok.value!r}")
+            self.skip_separators()
+
+    def parse_expr(self):
+        left = self.parse_term()
+        while self.peek().kind in ("PLUS", "MINUS"):
+            op = self.consume().kind
+            right = self.parse_term()
+            left = left + right if op == "PLUS" else left - right
+        return left
+
+    def parse_term(self):
+        left = self.parse_factor()
+        while self.peek().kind in ("MUL", "DIV"):
+            op = self.consume().kind
+            right = self.parse_factor()
+            if op == "MUL":
+                left = left * right
+            else:
+                if right == 0:
+                    raise LangForgeError(f"RuntimeError on line {self.peek().line}: Division by zero")
+                left = ${intDiv ? 'int(left / right)' : 'left / right'}
+        return left
+
+    def parse_factor(self):
+        tok = self.peek()
+        if tok.kind == "MINUS":
+            self.consume("MINUS")
+            return -self.parse_factor()
+        if tok.kind == "INT":
+            return self.consume("INT").value
+        if tok.kind == "IDENT":
+            name = self.consume("IDENT").value
+            if name not in self.env:
+                raise LangForgeError(f"NameError on line {tok.line}: Variable '{name}' is not defined")
+            return self.env[name]
+        if tok.kind == "LPAREN":
+            self.consume("LPAREN")
+            val = self.parse_expr()
+            self.consume("RPAREN")
+            return val
+        raise LangForgeError(f"SyntaxError on line {tok.line}: Unexpected token {tok.value!r}")
+
+
+SAMPLE_PROGRAM = """
+${sampleProgram}
+"""
+
+if __name__ == "__main__":
+    print("=== Running ${langName} Arithmetic Calculator ===")
+    tokens = tokenize(SAMPLE_PROGRAM)
+    interp = Interpreter(tokens)
+    interp.run()
+`;
+    }
+
+    function generateDrRacketInterpreterCode() {
+      const langName = appState.langName || 'AetherLang';
+      const { declKw, printKw } = getSyntaxProfile();
+      const sampleProgram = generateArithmeticCalculatorProgram();
+      const intDiv = appState.stages.semantics.selectedSuggestionId !== 'float-div';
+
+      return `#lang racket
+;; ============================================================================
+;; ${langName} Prototype Interpreter in DrRacket (Generated by LangForge)
+;; Implements Lexical Analysis, Recursive-Descent Parsing, Lexical Environment,
+;; Arithmetic Operators (+, -, *, /), Console Output, and Runtime Error Checks.
+;; ============================================================================
+
+(require racket/string)
+
+(struct tok (type val) #:transparent)
+
+;; 1. Lexical Analyzer (Tokenizer)
+(define (tokenize src)
+  (define cleaned
+    (string-join
+     (for/list ([line (in-list (string-split src "\\n"))])
+       (regexp-replace #px"(?://|#).*$" line ""))
+     "\\n"))
+  (define spaced
+    (regexp-replace* #px"([=+\\-*/();])" cleaned " \\\\1 "))
+  (for/list ([word (in-list (string-split spaced))]
+             #:unless (string=? word ";"))
+    (cond
+      [(string=? word "${declKw}") (tok 'DECL word)]
+      [(string=? word "${printKw}") (tok 'PRINT word)]
+      [(string=? word "=") (tok 'ASSIGN word)]
+      [(string=? word "+") (tok 'PLUS word)]
+      [(string=? word "-") (tok 'MINUS word)]
+      [(string=? word "*") (tok 'MUL word)]
+      [(string=? word "/") (tok 'DIV word)]
+      [(string=? word "(") (tok 'LPAREN word)]
+      [(string=? word ")") (tok 'RPAREN word)]
+      [(regexp-match? #px"^[0-9]+$" word) (tok 'INT (string->number word))]
+      [(regexp-match? #px"^[a-zA-Z_][a-zA-Z0-9_]*$" word) (tok 'IDENT word)]
+      [else (error '${langName}-lexical-error "Unexpected token: ~a" word)])))
+
+;; 2. Recursive-Descent Parser & Evaluator
+(define (eval-factor tokens env)
+  (when (null? tokens) (error '${langName}-syntax-error "Unexpected EOF"))
+  (define t (car tokens))
+  (cond
+    [(eq? (tok-type t) 'MINUS)
+     (define-values (v rest) (eval-factor (cdr tokens) env))
+     (values (- v) rest)]
+    [(eq? (tok-type t) 'INT)
+     (values (tok-val t) (cdr tokens))]
+    [(eq? (tok-type t) 'IDENT)
+     (define name (tok-val t))
+     (unless (hash-has-key? env name)
+       (error '${langName}-name-error "Undefined variable: ~a" name))
+     (values (hash-ref env name) (cdr tokens))]
+    [(eq? (tok-type t) 'LPAREN)
+     (define-values (v rest) (eval-expr (cdr tokens) env))
+     (when (or (null? rest) (not (eq? (tok-type (car rest)) 'RPAREN)))
+       (error '${langName}-syntax-error "Expected closing ')'"))
+     (values v (cdr rest))]
+    [else (error '${langName}-syntax-error "Unexpected factor: ~a" (tok-val t))]))
+
+(define (eval-term tokens env)
+  (define-values (left rest) (eval-factor tokens env))
+  (let loop ([acc left] [ts rest])
+    (if (and (pair? ts) (memq (tok-type (car ts)) '(MUL DIV)))
+        (let ([op (tok-type (car ts))])
+          (define-values (right next-ts) (eval-factor (cdr ts) env))
+          (cond
+            [(eq? op 'MUL) (loop (* acc right) next-ts)]
+            [else
+             (when (= right 0)
+               (error '${langName}-runtime-error "Division by zero"))
+             (loop (${intDiv ? 'quotient' : '/'} acc right) next-ts)]))
+        (values acc ts))))
+
+(define (eval-expr tokens env)
+  (define-values (left rest) (eval-term tokens env))
+  (let loop ([acc left] [ts rest])
+    (if (and (pair? ts) (memq (tok-type (car ts)) '(PLUS MINUS)))
+        (let ([op (tok-type (car ts))])
+          (define-values (right next-ts) (eval-term (cdr ts) env))
+          (loop (if (eq? op 'PLUS) (+ acc right) (- acc right)) next-ts))
+        (values acc ts))))
+
+(define (run-program src)
+  (define env (make-hash))
+  (let loop ([ts (tokenize src)])
+    (unless (null? ts)
+      (define t (car ts))
+      (cond
+        [(eq? (tok-type t) 'DECL)
+         (define id-tok (cadr ts))
+         (define-values (val rest) (eval-expr (cdddr ts) env))
+         (hash-set! env (tok-val id-tok) val)
+         (loop rest)]
+        [(eq? (tok-type t) 'PRINT)
+         (define-values (val rest) (eval-expr (cdr ts) env))
+         (displayln val)
+         (loop rest)]
+        [else
+         (error '${langName}-syntax-error "Unexpected statement at ~a" (tok-val t))]))))
+
+;; 3. Arithmetic Calculator Program
+(define sample-program #<<EOF
+${sampleProgram}
+EOF
+)
+
+(displayln "=== Running ${langName} Arithmetic Calculator in DrRacket ===")
+(run-program sample-program)
+`;
+    }
+
+    function generateMarkdownSpecification() {
+      const langName = appState.langName || 'AetherLang';
+      let md = `# ${langName} — Programming Language Design Specification\n\n`;
+      md += `- **Language Name:** ${langName}\n`;
+      md += `- **Target Implementation Language:** ${appState.implLang}\n`;
+      md += `- **Generated By:** LangForge Language Design Studio\n\n---\n\n`;
+
+      LANGUAGE_STAGES.forEach((stage) => {
+        const st = appState.stages[stage.id];
+        const statusLabel = st.implemented
+          ? 'Implemented in Prototype'
+          : 'Remains Part of Design Specification';
+        md += `## ${stage.number}. ${stage.title}\n\n`;
+        md += `- **Status:** ${statusLabel}\n`;
+        md += `- **What the Component Means:** ${stage.meaning}\n`;
+        md += `- **How It Is Designed in ${langName}:** ${st.customDesignText}\n\n`;
+        md += `### Example\n\`\`\`\n${getStageExampleCode(stage.id)}\n\`\`\`\n\n`;
+
+        const answered = stage.questions
+          .map((q, idx) => ({ q: q.q, a: st.answers[idx] }))
+          .filter((item) => item.a && item.a.trim().length > 0);
+        if (answered.length > 0) {
+          md += `### Design Decisions & Rationale\n`;
+          answered.forEach((item) => {
+            md += `- **${item.q}** ${item.a}\n`;
+          });
+          md += `\n`;
+        }
+        md += `---\n\n`;
+      });
+
+      md += `## Reference Program: Arithmetic Calculator\n\n\`\`\`\n${generateArithmeticCalculatorProgram()}\n\`\`\`\n`;
+      return md;
+    }
+
+    // =========================================================================
+    // 6. UI NAVIGATION & RENDERING LOGIC
+    // =========================================================================
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'px-4 py-3 rounded-xl bg-slate-900 border border-indigo-500/40 text-slate-100 text-xs sm:text-sm font-medium shadow-xl transition-all';
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    function navigateTo(viewName) {
+      ['home', 'wizard', 'prototype'].forEach((v) => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+        const btn = document.getElementById(`nav-${v}`);
+        if (v === viewName) {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-indigo-600 text-white shadow';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-white';
+        }
+      });
+
+      if (viewName === 'home') renderHomeGrid();
+      if (viewName === 'wizard') renderWizardStage();
+      if (viewName === 'prototype') renderPrototypeView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateLanguageConfig() {
+      const raw = document.getElementById('input-lang-name').value.trim();
+      appState.langName = raw || 'AetherLang';
+      document.getElementById('header-lang-name').textContent = appState.langName;
+      document.querySelectorAll('.lang-name-inline').forEach((el) => {
+        el.textContent = appState.langName;
+      });
+    }
+
+    function selectImplLanguage(lang) {
+      appState.implLang = lang;
+      appState.codeViewerLang = lang;
+      document.getElementById('header-impl-lang').textContent = lang;
+
+      const pyBtn = document.getElementById('btn-select-python');
+      const rktBtn = document.getElementById('btn-select-racket');
+      if (lang === 'Python') {
+        pyBtn.className = 'flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-indigo-500 bg-indigo-500/15 text-white font-semibold text-sm transition-all';
+        rktBtn.className = 'flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 font-semibold text-sm transition-all';
+      } else {
+        rktBtn.className = 'flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-purple-500 bg-purple-500/15 text-white font-semibold text-sm transition-all';
+        pyBtn.className = 'flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 font-semibold text-sm transition-all';
+      }
+      showToast(`Target implementation set to ${lang}`);
+    }
+
+    function startDesigning() {
+      updateLanguageConfig();
+      appState.currentStageIdx = 0;
+      appState.visitedStages.add(0);
+      navigateTo('wizard');
+    }
+
+    function jumpToStage(idx) {
+      appState.currentStageIdx = idx;
+      appState.visitedStages.add(idx);
+      navigateTo('wizard');
+    }
+
+    function renderHomeGrid() {
+      const grid = document.getElementById('home-components-grid');
+      grid.innerHTML = LANGUAGE_STAGES.map((stage, idx) => {
+        const st = appState.stages[stage.id];
+        return `
+          <div onclick="jumpToStage(${idx})" class="group cursor-pointer rounded-2xl bg-slate-900/80 hover:bg-slate-900 border border-slate-800 hover:border-indigo-500/50 p-4 transition-all flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono font-bold text-indigo-400">STAGE ${String(stage.number).padStart(2, '0')}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full font-medium ${st.implemented ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25' : 'bg-slate-800 text-slate-400 border border-slate-700'}">
+                  ${st.implemented ? 'Implemented' : 'Design Spec'}
+                </span>
+              </div>
+              <h3 class="font-bold text-white group-hover:text-cyan-300 transition-colors">${stage.title}</h3>
+              <p class="text-xs text-slate-400 line-clamp-2 leading-relaxed">${stage.meaning}</p>
+            </div>
+            <div class="text-xs font-semibold text-indigo-400 group-hover:translate-x-1 transition-transform">
+              Configure Stage →
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderWizardStage() {
+      const idx = appState.currentStageIdx;
+      const stage = LANGUAGE_STAGES[idx];
+      const st = appState.stages[stage.id];
+      appState.visitedStages.add(idx);
+
+      // Update Progress Header
+      const pct = Math.round(((idx + 1) / LANGUAGE_STAGES.length) * 100);
+      document.getElementById('wizard-stage-badge').textContent = `Stage ${stage.number} of 11`;
+      document.getElementById('wizard-stage-title').textContent = `${stage.number}. ${stage.title}`;
+      document.getElementById('wizard-progress-text').textContent = `${idx + 1} / 11 Stages (${pct}%)`;
+      document.getElementById('wizard-progress-bar').style.width = `${pct}%`;
+      document.getElementById('bottom-stage-indicator').textContent = `Stage ${stage.number} of 11 • ${stage.title}`;
+
+      // Stepper Pills
+      const stepper = document.getElementById('wizard-stepper');
+      stepper.innerHTML = LANGUAGE_STAGES.map((s, sIdx) => {
+        const active = sIdx === idx;
+        const visited = appState.visitedStages.has(sIdx);
+        return `
+          <button
+            onclick="jumpToStage(${sIdx})"
+            class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
+              active
+                ? 'bg-indigo-600 border-indigo-400 text-white font-bold shadow'
+                : visited
+                ? 'bg-slate-800/90 border-slate-700 text-slate-200 hover:border-indigo-500/50'
+                : 'bg-slate-950 border-slate-800 text-slate-500 hover:text-slate-300'
+            }"
+          >
+            ${s.number}. ${s.shortTitle}
+          </button>
+        `;
+      }).join('');
+
+      // Explanation & Status Pill
+      document.getElementById('stage-explanation').textContent = stage.meaning;
+      document.getElementById('spec-meaning').textContent = stage.meaning;
+      const statusPill = document.getElementById('stage-status-pill');
+      if (st.implemented) {
+        statusPill.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        statusPill.textContent = '✓ Implemented in Prototype';
+      } else {
+        statusPill.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        statusPill.textContent = '📐 Remains Part of Design';
+      }
+
+      // Design Suggestions
+      const sugContainer = document.getElementById('stage-suggestions');
+      sugContainer.innerHTML = stage.suggestions.map((sug) => {
+        const selected = st.selectedSuggestionId === sug.id;
+        return `
+          <div
+            onclick="selectSuggestion('${stage.id}', '${sug.id}')"
+            class="cursor-pointer rounded-xl p-4 border-2 transition-all space-y-1.5 ${
+              selected
+                ? 'border-cyan-400 bg-cyan-500/10 shadow-md'
+                : 'border-slate-800 bg-slate-950/70 hover:border-slate-700'
+            }"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-xs sm:text-sm text-white">${sug.label}</span>
+              <span class="w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${selected ? 'border-cyan-400 bg-cyan-400' : 'border-slate-600'}">
+                ${selected ? '<span class="w-1.5 h-1.5 rounded-full bg-slate-950"></span>' : ''}
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">${sug.summary}</p>
+          </div>
+        `;
+      }).join('');
+
+      // Guiding Questions
+      const qContainer = document.getElementById('stage-questions');
+      qContainer.innerHTML = stage.questions.map((item, qIdx) => `
+        <div class="space-y-1.5">
+          <label class="block text-xs sm:text-sm font-medium text-slate-200">${qIdx + 1}. ${item.q}</label>
+          <input
+            type="text"
+            value="${(st.answers[qIdx] || '').replace(/"/g, '&quot;')}"
+            placeholder="${item.placeholder}"
+            oninput="updateQuestionAnswer('${stage.id}', ${qIdx}, this.value)"
+            class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs sm:text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+      `).join('');
+
+      // Right-column Specification Sheet
+      document.getElementById('spec-design-notes').value = st.customDesignText;
+      document.getElementById('spec-example').textContent = getStageExampleCode(stage.id);
+
+      // Implementation Toggle Buttons
+      const btnImpl = document.getElementById('btn-status-impl');
+      const btnDesign = document.getElementById('btn-status-design');
+      if (st.implemented) {
+        btnImpl.className = 'px-3 py-2 rounded-xl text-xs font-semibold border border-emerald-500 bg-emerald-500/20 text-emerald-200 text-center';
+        btnDesign.className = 'px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-950 text-slate-400 hover:text-slate-200 text-center';
+      } else {
+        btnDesign.className = 'px-3 py-2 rounded-xl text-xs font-semibold border border-amber-500 bg-amber-500/20 text-amber-200 text-center';
+        btnImpl.className = 'px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-950 text-slate-400 hover:text-slate-200 text-center';
+      }
+
+      // Prev / Next Button States
+      document.getElementById('btn-prev-stage').disabled = idx === 0;
+      const nextBtn = document.getElementById('btn-next-stage');
+      if (idx === LANGUAGE_STAGES.length - 1) {
+        nextBtn.innerHTML = '<span>Finish &amp; Generate Prototype →</span>';
+        nextBtn.className = 'px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-all flex items-center gap-2 shadow-lg shadow-emerald-600/20';
+      } else {
+        nextBtn.innerHTML = '<span>Next Stage →</span>';
+        nextBtn.className = 'px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition-all flex items-center gap-2 shadow-lg shadow-indigo-600/20';
+      }
+    }
+
+    function selectSuggestion(stageId, sugId) {
+      const stage = LANGUAGE_STAGES.find((s) => s.id === stageId);
+      const sug = stage.suggestions.find((x) => x.id === sugId);
+      appState.stages[stageId].selectedSuggestionId = sugId;
+      appState.stages[stageId].customDesignText = sug.designText;
+      renderWizardStage();
+    }
+
+    function updateCustomDesignNotes(val) {
+      const stage = LANGUAGE_STAGES[appState.currentStageIdx];
+      appState.stages[stage.id].customDesignText = val;
+    }
+
+    function updateQuestionAnswer(stageId, qIdx, val) {
+      appState.stages[stageId].answers[qIdx] = val;
+    }
+
+    function setStageImplemented(isImpl) {
+      const stage = LANGUAGE_STAGES[appState.currentStageIdx];
+      appState.stages[stage.id].implemented = isImpl;
+      renderWizardStage();
+    }
+
+    function prevStage() {
+      if (appState.currentStageIdx > 0) {
+        appState.currentStageIdx--;
+        renderWizardStage();
+      }
+    }
+
+    function nextStage() {
+      if (appState.currentStageIdx < LANGUAGE_STAGES.length - 1) {
+        appState.currentStageIdx++;
+        renderWizardStage();
+      } else {
+        navigateTo('prototype');
+      }
+    }
+
+    // =========================================================================
+    // 7. PROTOTYPE VIEW & LIVE CALCULATOR EXECUTION
+    // =========================================================================
+    function renderPrototypeView() {
+      updateLanguageConfig();
+      const langSlug = (appState.langName || 'aether').toLowerCase().replace(/[^a-z0-9]/g, '');
+      document.getElementById('editor-file-ext').textContent = langSlug || 'lang';
+      document.getElementById('proto-target-runtime').textContent = appState.implLang;
+
+      const dlBtnLabel = document.getElementById('btn-download-code-label');
+      dlBtnLabel.textContent = appState.implLang === 'Python'
+        ? 'Download Python Interpreter (.py)'
+        : 'Download DrRacket Interpreter (.rkt)';
+
+      // Load fresh sample Arithmetic Calculator if editor is empty or matches template
+      const editor = document.getElementById('live-source-editor');
+      editor.value = generateArithmeticCalculatorProgram();
+
+      // Run immediately so user sees live results
+      runLiveInterpreter();
+
+      // Update generated source code viewer
+      switchCodeViewerLang(appState.codeViewerLang);
+
+      // Render 11-component breakdown cards
+      const reportContainer = document.getElementById('full-spec-report');
+      reportContainer.innerHTML = LANGUAGE_STAGES.map((stage) => {
+        const st = appState.stages[stage.id];
+        return `
+          <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="font-bold text-white text-sm sm:text-base">${stage.number}. ${stage.title}</h4>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+                st.implemented
+                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                  : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+              }">
+                ${st.implemented ? 'Implemented in Prototype' : 'Remains Part of Design'}
+              </span>
+            </div>
+            <p class="text-xs text-slate-400"><strong class="text-slate-300">What it means:</strong> ${stage.meaning}</p>
+            <p class="text-xs text-slate-300"><strong class="text-indigo-300">How it is designed in ${appState.langName}:</strong> ${st.customDesignText}</p>
+            <pre class="rounded-xl bg-slate-900 border border-slate-800 p-3 text-xs text-cyan-200 overflow-x-auto">${getStageExampleCode(stage.id)}</pre>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function resetSampleProgram() {
+      document.getElementById('live-source-editor').value = generateArithmeticCalculatorProgram();
+      runLiveInterpreter();
+      showToast('Arithmetic Calculator reset to default program');
+    }
+
+    function runLiveInterpreter() {
+      const code = document.getElementById('live-source-editor').value;
+      const stdoutEl = document.getElementById('interpreter-stdout');
+      const symbolsEl = document.getElementById('interpreter-symbols');
+      const tokensEl = document.getElementById('interpreter-tokens');
+      const badgeEl = document.getElementById('exec-status-badge');
+
+      try {
+        const result = executeUserLanguage(code);
+        badgeEl.textContent = '✓ Executed Successfully (Exit 0)';
+        badgeEl.className = 'text-xs font-mono text-emerald-400 font-semibold';
+
+        const labels = ['Addition (a + b)', 'Subtraction (a - b)', 'Multiplication (a * b)', 'Division (a / b)'];
+        if (result.output.length === 4) {
+          stdoutEl.textContent = result.output
+            .map((val, idx) => `[Result ${idx + 1} - ${labels[idx]}]: ${val}`)
+            .join('\n');
+        } else {
+          stdoutEl.textContent = result.output.length > 0
+            ? result.output.join('\n')
+            : '(Program executed with no console output)';
+        }
+        stdoutEl.className = 'rounded-xl bg-slate-950 border border-slate-800 p-4 text-sm text-emerald-300 min-h-[135px] overflow-x-auto leading-relaxed';
+
+        const symEntries = Object.entries(result.env);
+        symbolsEl.textContent = symEntries.length > 0
+          ? symEntries.map(([k, v]) => `${k} : int = ${v}`).join('\n')
+          : '(Empty symbol table)';
+
+        tokensEl.textContent = result.tokens
+          .map((t) => `${t.type}(${t.value})`)
+          .join(' ');
+      } catch (err) {
+        badgeEl.textContent = '✗ Interpreter Error';
+        badgeEl.className = 'text-xs font-mono text-rose-400 font-semibold';
+        stdoutEl.textContent = err.message;
+        stdoutEl.className = 'rounded-xl bg-rose-950/30 border border-rose-500/40 p-4 text-sm text-rose-300 min-h-[135px] overflow-x-auto leading-relaxed';
+      }
+    }
+
+    function switchCodeViewerLang(lang) {
+      appState.codeViewerLang = lang;
+      const pyTab = document.getElementById('code-tab-python');
+      const rktTab = document.getElementById('code-tab-racket');
+      const codeBox = document.getElementById('generated-interpreter-code');
+
+      if (lang === 'Python') {
+        pyTab.className = 'px-3 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white';
+        rktTab.className = 'px-3 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white';
+        codeBox.textContent = generatePythonInterpreterCode();
+      } else {
+        rktTab.className = 'px-3 py-1 rounded-md text-xs font-semibold bg-purple-600 text-white';
+        pyTab.className = 'px-3 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white';
+        codeBox.textContent = generateDrRacketInterpreterCode();
+      }
+    }
+
+    function copyGeneratedCode() {
+      const code = document.getElementById('generated-interpreter-code').textContent;
+      const textarea = document.createElement('textarea');
+      textarea.value = code;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      showToast(`Copied ${appState.codeViewerLang} interpreter code to clipboard!`);
+    }
+
+    function triggerFileDownload(filename, content) {
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadInterpreterCode() {
+      const slug = (appState.langName || 'aetherlang').toLowerCase().replace(/[^a-z0-9]/g, '_');
+      if (appState.implLang === 'Python') {
+        triggerFileDownload(`${slug}_interpreter.py`, generatePythonInterpreterCode());
+        showToast(`Downloaded ${slug}_interpreter.py`);
+      } else {
+        triggerFileDownload(`${slug}_interpreter.rkt`, generateDrRacketInterpreterCode());
+        showToast(`Downloaded ${slug}_interpreter.rkt`);
+      }
+    }
+
+    function downloadDesignSpec() {
+      const slug = (appState.langName || 'aetherlang').toLowerCase().replace(/[^a-z0-9]/g, '_');
+      triggerFileDownload(`${slug}_language_specification.md`, generateMarkdownSpecification());
+      showToast(`Downloaded ${slug}_language_specification.md`);
+    }
+
+    // Initialize initial UI state on load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderHomeGrid();
+    });
+  </script>
+</body>
+</html>
